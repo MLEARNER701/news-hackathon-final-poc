@@ -4,6 +4,7 @@ from datetime import datetime
 from app.models.article import Article, AiProcessInfo
 from app.data.sample_news import SAMPLE_NEWS
 from app.config import settings
+from app.services.ai_service import GeminiService
 from app.services.news_search_utils import (
     filter_news_by_query,
     find_news_by_cluster,
@@ -22,9 +23,10 @@ DEFAULT_LATEST_NEWS_COUNT = 5
 
 
 class ArticleService:
-    def __init__(self) -> None:
+    def __init__(self, ai_service: Optional[GeminiService] = None) -> None:
         self.news_data = SAMPLE_NEWS
         self.generated_articles: Dict[str, Article] = {}
+        self._ai_service = ai_service or GeminiService()
 
     async def generate_article(
         self,
@@ -47,7 +49,7 @@ class ArticleService:
 
         personalized_insights = None
         if user_id:
-            personalized_insights = self._generate_personalized_insights(
+            personalized_insights = await self._ai_service.generate_personalized_insights(
                 sorted_news, user_id
             )
 
@@ -101,11 +103,3 @@ class ArticleService:
         return sorted_by_date(
             self.news_data, reverse=True
         )[:DEFAULT_LATEST_NEWS_COUNT]
-
-    def _generate_personalized_insights(
-        self,
-        news_list: List[Dict],
-        user_id: str,
-    ) -> str:
-        """Generate personalized insights for user."""
-        return "회원님의 관심사와 관련된 내용입니다. 청년 정책의 경우 자격 조건을 확인해보세요."

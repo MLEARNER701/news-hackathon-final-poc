@@ -3,9 +3,9 @@ from typing import Optional
 
 
 class Settings(BaseSettings):
-    # Claude API
-    ANTHROPIC_API_KEY: Optional[str] = None
-    AI_MODEL_NAME: str = "claude-sonnet-4-5-20250514"
+    # Gemini API
+    GEMINI_API_KEY: Optional[str] = None
+    AI_MODEL_NAME: str = "gemini-2.0-flash"
 
     # Server
     HOST: str = "0.0.0.0"

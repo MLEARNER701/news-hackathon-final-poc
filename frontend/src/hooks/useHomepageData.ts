@@ -24,7 +24,7 @@ export function useHomepageData(): HomepageData {
     const fetchData = async () => {
       try {
         const [newsResult, industriesResult, actionsResult] = await Promise.all([
-          newsApi.search('청년', { limit: 3 }).catch(() => null),
+          newsApi.getLiveNews(undefined, 3).catch(() => null),
           investmentApi.getIndustries().catch(() => null),
           actionApi.getRecommendations('user_001').catch(() => null),
         ]);

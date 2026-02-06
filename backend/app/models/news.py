@@ -39,6 +39,7 @@ class News(BaseModel):
     topic_chain_id: Optional[str] = None
     is_latest_in_chain: bool = False
     sentiment: Optional[Sentiment] = None
+    image_url: Optional[str] = None
 
 
 class NewsCluster(BaseModel):

@@ -1,6 +1,7 @@
 import type {
   News,
   NewsCluster,
+  NewsCategory,
   Article,
   Action,
   ChecklistItem,
@@ -70,6 +71,14 @@ export const newsApi = {
     fetchApi<{ news: News[]; clusters: NewsCluster[]; total: number }>(
       `/api/news/search?q=${encodeURIComponent(query)}&days_back=${options?.daysBack || 30}&limit=${options?.limit || 20}${options?.category ? `&category=${options.category}` : ''}`
     ),
+
+  getLiveNews: (category?: string, limit = 20) =>
+    fetchApi<{ news: News[]; total: number }>(
+      `/api/news/live?limit=${limit}${category ? `&category=${encodeURIComponent(category)}` : ''}`
+    ),
+
+  getCategories: () =>
+    fetchApi<{ categories: NewsCategory[] }>('/api/news/categories'),
 
   getClusterTimeline: (clusterId: string) =>
     fetchApi<{ cluster_id: string; topic: string; timeline: { date: string; news: News[] }[] }>(

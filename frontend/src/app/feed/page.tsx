@@ -1,66 +1,60 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { NewsCard } from '@/components/news/NewsCard';
 import { CardSkeleton } from '@/components/ui/Skeleton';
+import { newsApi } from '@/lib/api';
 import {
   Sparkles,
-  Filter,
   TrendingUp,
   Clock,
   Newspaper,
-  Tag
+  RefreshCw,
 } from 'lucide-react';
 import type { News } from '@/types';
 
-const CATEGORIES = ['전체', '정책', '산업', '부동산', '마켓', '경제'];
-const MOCK_NEWS: News[] = [
+const RSS_CATEGORIES = [
+  { id: 'all', label: '전체' },
+  { id: '경제', label: '경제' },
+  { id: '정치', label: '정치' },
+  { id: '사회', label: '사회' },
+  { id: '증권', label: '증권' },
+  { id: '기업경영', label: '기업경영' },
+  { id: '부동산', label: '부동산' },
+];
+
+const FALLBACK_NEWS: News[] = [
   {
-    id: 'news_001',
+    id: 'mock_001',
     title: '청년 월세 지원금 월 30만원 유지...소득 기준은 완화',
     content: '정부가 2024년 청년 월세 지원 사업을 발표했다.',
     summary: '2024년 청년 월세 지원금 월 30만원 유지, 소득 기준 중위소득 70%로 완화',
-    published_at: '2024-01-15T09:00:00Z',
+    published_at: '2025-01-15T09:00:00Z',
     source: '매일경제',
-    category: '정책',
+    category: '경제',
     keywords: ['청년', '월세', '지원금'],
     url: '#',
     is_latest_in_chain: false,
-    sentiment: 'positive'
+    sentiment: 'positive',
   },
   {
-    id: 'news_004',
+    id: 'mock_002',
     title: '반도체 최호황기 … D램 값 폭등으로 SK하이닉스·삼성전자 연일 신고가',
     content: 'AI 서버 수요 급증으로 D램 가격이 3개월 연속 상승하고 있다.',
     summary: 'AI 수요로 D램 가격 폭등, 반도체 업종 최호황기 진입',
     published_at: '2025-01-10T09:30:00Z',
     source: '매일경제',
-    category: '산업',
+    category: '증권',
     keywords: ['반도체', 'D램', 'SK하이닉스'],
     url: '#',
     industry: 'semiconductor',
     is_latest_in_chain: true,
-    sentiment: 'positive'
+    sentiment: 'positive',
   },
   {
-    id: 'news_005',
-    title: '이차전지 악재… 연이은 공급 계약 해지',
-    content: '국내 이차전지 업체들의 공급 계약 해지가 잇따르고 있다.',
-    summary: '이차전지 업계 공급 계약 해지 잇따라, 전기차 수요 둔화 영향',
-    published_at: '2025-01-12T11:00:00Z',
-    source: '매일경제',
-    category: '산업',
-    keywords: ['이차전지', '배터리', '전기차'],
-    url: '#',
-    industry: 'battery',
-    is_latest_in_chain: true,
-    sentiment: 'negative'
-  },
-  {
-    id: 'news_008',
+    id: 'mock_003',
     title: '서울 아파트 매매가 3개월 연속 상승…강남 주도',
     content: '서울 아파트 매매가격이 3개월 연속 상승세를 보이고 있다.',
     summary: '서울 아파트값 3개월 연속 상승, 강남 재건축 주도',
@@ -71,84 +65,99 @@ const MOCK_NEWS: News[] = [
     url: '#',
     industry: 'construction',
     is_latest_in_chain: true,
-    sentiment: 'neutral'
+    sentiment: 'neutral',
   },
-  {
-    id: 'news_009',
-    title: '바이오 신약 FDA 승인 속보…한미약품 주가 급등',
-    content: '한미약품이 개발 중인 당뇨병 신약이 FDA 승인을 획득했다.',
-    summary: '한미약품 당뇨 신약 FDA 승인, 주가 15% 급등',
-    published_at: '2025-01-16T15:00:00Z',
-    source: '매일경제',
-    category: '산업',
-    keywords: ['바이오', '신약', 'FDA'],
-    url: '#',
-    industry: 'bio',
-    is_latest_in_chain: true,
-    sentiment: 'positive'
-  }
 ];
 
 export default function FeedPage() {
   const [news, setNews] = useState<News[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState('전체');
+  const [refreshing, setRefreshing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState<'latest' | 'trending'>('latest');
 
-  useEffect(() => {
-    const fetchNews = async () => {
-      try {
-        const response = await fetch('http://localhost:8000/api/news/search?q=뉴스&limit=20');
-        if (response.ok) {
-          const data = await response.json();
-          setNews(data.data?.news || MOCK_NEWS);
-        } else {
-          setNews(MOCK_NEWS);
-        }
-      } catch (error) {
-        setNews(MOCK_NEWS);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchNews = useCallback(async (category: string, isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
-    fetchNews();
+    try {
+      const categoryParam = category === 'all' ? undefined : category;
+      const result = await newsApi.getLiveNews(categoryParam, 30);
+
+      if (result.success && result.data?.news && result.data.news.length > 0) {
+        setNews(result.data.news);
+      } else {
+        setNews(FALLBACK_NEWS);
+      }
+    } catch {
+      setNews(FALLBACK_NEWS);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
-  const filteredNews = news.filter(item =>
-    selectedCategory === '전체' || item.category === selectedCategory
-  );
+  useEffect(() => {
+    fetchNews(selectedCategory);
+  }, [selectedCategory, fetchNews]);
+
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+  };
+
+  const handleRefresh = () => {
+    fetchNews(selectedCategory, true);
+  };
+
+  const sortedNews = sortBy === 'latest'
+    ? [...news].sort((a, b) =>
+        new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
+      )
+    : news;
 
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <div className="bg-white border-b border-slate-200">
         <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-mk-red-500 via-ai-purple-500 to-blue-500 flex items-center justify-center shadow-ai">
-              <Newspaper className="w-6 h-6 text-white" />
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-mk-red-500 via-ai-purple-500 to-blue-500 flex items-center justify-center shadow-ai">
+                <Newspaper className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">뉴스 피드</h1>
+                <p className="text-slate-500">매일경제 RSS 실시간 뉴스</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">맞춤 피드</h1>
-              <p className="text-slate-500">AI가 분석한 최신 뉴스를 확인하세요</p>
-            </div>
+
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              새로고침
+            </button>
           </div>
 
-          {/* Filters */}
+          {/* Category Filter Tabs */}
           <div className="flex flex-wrap items-center gap-4">
-            {/* Category Filter */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {CATEGORIES.map((category) => (
+              {RSS_CATEGORIES.map((category) => (
                 <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
+                  key={category.id}
+                  onClick={() => handleCategoryChange(category.id)}
                   className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
-                    selectedCategory === category
+                    selectedCategory === category.id
                       ? 'bg-gradient-to-r from-mk-red-500 to-ai-purple-500 text-white shadow-ai'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  {category}
+                  {category.label}
                 </button>
               ))}
             </div>
@@ -188,18 +197,20 @@ export default function FeedPage() {
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900 mb-1">AI 요약</h3>
+                <h3 className="font-semibold text-slate-900 mb-1">매경 실시간 뉴스</h3>
                 <p className="text-sm text-slate-600">
-                  오늘 주요 이슈: <strong>반도체 업종 강세</strong>가 지속되고 있으며,
-                  <strong>청년 정책</strong> 관련 새로운 지원 사업이 발표되었습니다.
-                  이차전지 업종은 악재 뉴스로 인해 하락세를 보이고 있습니다.
+                  매일경제 RSS 피드에서 실시간으로 수집한 뉴스입니다.
+                  {selectedCategory !== 'all' && (
+                    <> 현재 <strong>{selectedCategory}</strong> 카테고리를 보고 있습니다.</>
+                  )}
+                  {news.length > 0 && <> 총 <strong>{news.length}건</strong>의 뉴스가 있습니다.</>}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* News Grid */}
+        {/* News List */}
         <div className="space-y-4">
           {loading ? (
             <>
@@ -208,8 +219,8 @@ export default function FeedPage() {
               <CardSkeleton />
               <CardSkeleton />
             </>
-          ) : filteredNews.length > 0 ? (
-            filteredNews.map((item) => (
+          ) : sortedNews.length > 0 ? (
+            sortedNews.map((item) => (
               <NewsCard key={item.id} news={item} />
             ))
           ) : (
@@ -223,11 +234,13 @@ export default function FeedPage() {
         </div>
 
         {/* Load More */}
-        <div className="mt-8 text-center">
-          <Button variant="outline" size="lg">
-            더 보기
-          </Button>
-        </div>
+        {!loading && sortedNews.length > 0 && (
+          <div className="mt-8 text-center">
+            <Button variant="outline" size="lg" onClick={handleRefresh}>
+              {refreshing ? '불러오는 중...' : '새로고침'}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

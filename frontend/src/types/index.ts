@@ -27,9 +27,16 @@ export interface News {
   industry?: string;
   keywords: string[];
   url: string;
+  image_url?: string;
   topic_chain_id?: string;
   is_latest_in_chain: boolean;
   sentiment?: 'positive' | 'negative' | 'neutral';
+}
+
+export interface NewsCategory {
+  id: string;
+  name: string;
+  count: number;
 }
 
 export interface NewsCluster {

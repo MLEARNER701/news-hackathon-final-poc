@@ -1,3 +1,4 @@
+import logging
 from typing import List, Optional, Dict
 
 from app.models.news import News, NewsCluster, NewsSearchResult
@@ -8,12 +9,42 @@ from app.services.news_search_utils import (
     group_by_chain_id,
     extract_date_range,
 )
+from app.services.rss_parser import (
+    fetch_all_feeds,
+    fetch_feed,
+    fetch_feeds_by_categories,
+    get_available_categories,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class NewsService:
     def __init__(self) -> None:
         self.news_data = SAMPLE_NEWS
         self.clusters_data = SAMPLE_CLUSTERS
+
+    async def fetch_live_news(
+        self, categories: Optional[List[str]] = None
+    ) -> List[Dict]:
+        """Fetch live news from RSS feeds with fallback to sample data."""
+        try:
+            if categories:
+                articles = await fetch_feeds_by_categories(categories)
+            else:
+                articles = await fetch_all_feeds()
+
+            if articles:
+                return articles
+        except Exception as exc:
+            logger.error("RSS fetch failed, falling back to sample data: %s", exc)
+
+        return list(SAMPLE_NEWS)
+
+    async def refresh_news_data(self) -> None:
+        """Refresh internal news data from live RSS feeds."""
+        live_news = await self.fetch_live_news()
+        self.news_data = live_news
 
     def search_news(
         self,
@@ -35,6 +66,24 @@ class NewsService:
             "clusters": clusters,
             "total": len(limited),
         }
+
+    async def search_news_live(
+        self,
+        query: str,
+        days_back: int = 30,
+        category: Optional[str] = None,
+        industry: Optional[str] = None,
+        limit: int = 20,
+    ) -> Dict:
+        """Search news after refreshing from live RSS feeds."""
+        await self.refresh_news_data()
+        return self.search_news(
+            query=query,
+            days_back=days_back,
+            category=category,
+            industry=industry,
+            limit=limit,
+        )
 
     def get_cluster_timeline(self, cluster_id: str) -> Optional[Dict]:
         """Get news timeline for a cluster."""
