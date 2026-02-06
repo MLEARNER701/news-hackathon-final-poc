@@ -13,7 +13,12 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # CORS
-    CORS_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    CORS_ORIGINS: list = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://frontend-jade-nine-33.vercel.app",
+        "https://frontend-mlearner701s-projects.vercel.app",
+    ]
 
     class Config:
         env_file = ".env"
