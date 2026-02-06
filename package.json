@@ -1,0 +1,10 @@
+{
+  "name": "news-hackathon-final-poc",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "echo \"Tests pending setup\" && exit 0",
+    "dev:backend": "cd backend && python -m uvicorn app.main:app --reload",
+    "dev:frontend": "cd frontend && npm run dev"
+  }
+}

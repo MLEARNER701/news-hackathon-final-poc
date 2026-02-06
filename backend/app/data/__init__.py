@@ -1,0 +1,10 @@
+# Sample data module
+from .sample_news import SAMPLE_NEWS, SAMPLE_CLUSTERS, SAMPLE_ACTIONS, INDUSTRY_DATA, SAMPLE_USER_PROFILE
+
+__all__ = [
+    "SAMPLE_NEWS",
+    "SAMPLE_CLUSTERS",
+    "SAMPLE_ACTIONS",
+    "INDUSTRY_DATA",
+    "SAMPLE_USER_PROFILE"
+]
