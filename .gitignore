@@ -30,3 +30,7 @@ nul
 # Build
 dist/
 build/
+
+# Test
+test-results/
+playwright-report/
